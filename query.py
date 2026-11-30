@@ -23,15 +23,9 @@ def _get_document_frequencies(tokens):
     for tkn in tokens_set:
         if tkn not in word_offset_dict:
             continue
-<<<<<<< HEAD
         with _file_lock:
             inverted_file.seek(word_offset_dict[tkn])
             line = inverted_file.readline()
-=======
-        
-        inverted_file.seek(word_offset_dict[tkn])
-        line = inverted_file.readline()
->>>>>>> c871bb47299058816b2b6128de7e8f12d6350012
         entry = json.loads(line)
 
         for posting in entry["documents"]:
@@ -71,12 +65,6 @@ def _similar_document_ids(tokens, k=5):
         page_rank = pageranks.get(DOCUMENT_IDS[doc_id],0)
         page_rank = math.log(1 + page_rank) / math.log(1 + max_page_rank)
         documents_score[doc_id] += page_rank
-<<<<<<< HEAD
-=======
-
-    # Number of results we want to show
-    k = 5
->>>>>>> c871bb47299058816b2b6128de7e8f12d6350012
     return hq.nlargest(k, documents_score, key=documents_score.get)
 
 @hp.time_decorator
@@ -118,7 +106,6 @@ def run():
 
         print("Thank you!")
 
-<<<<<<< HEAD
 def load_resources():
     """
     Loads the index offsets, page ranks, document ids and stats into module globals.
@@ -126,9 +113,6 @@ def load_resources():
     """
     global word_offset_dict, pageranks, max_page_rank, DOCUMENT_IDS
     global NUMBER_OF_DOCUMENTS, inverted_file
-=======
-if __name__ == '__main__':
->>>>>>> c871bb47299058816b2b6128de7e8f12d6350012
 
     word_offset_dict = create_index_offset(hp.INVERTED_INDEX_FILE)
     pageranks = hp.load_json(hp.PAGE_RANKS_FILE)
@@ -136,7 +120,6 @@ if __name__ == '__main__':
 
     DOCUMENT_IDS = hp.load_json(hp.DOC_ID_FILE)
 
-<<<<<<< HEAD
     with open(hp.STATS_FILE, 'r') as f:
         NUMBER_OF_DOCUMENTS = int(f.read().strip().split()[-1])
 
@@ -148,17 +131,11 @@ def search(query, k=5):
     """
     start = time.perf_counter()
     tokens = hp.stem(hp.tokenize(query))
+    print(f'tokens are {tokens}')
     urls = [DOCUMENT_IDS[doc_id] for doc_id in _similar_document_ids(tokens, k)]
     return urls, (time.perf_counter() - start) * 1000
 
 if __name__ == '__main__':
     load_resources()
-=======
-    NUMBER_OF_DOCUMENTS = 0
-    with open(hp.STATS_FILE, 'r') as f:
-        NUMBER_OF_DOCUMENTS = int(f.read().strip().split()[-1])
-
-    inverted_file = open(hp.INVERTED_INDEX_FILE,'rb') 
->>>>>>> c871bb47299058816b2b6128de7e8f12d6350012
     run()
     inverted_file.close()
