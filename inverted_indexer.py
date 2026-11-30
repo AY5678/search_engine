@@ -39,8 +39,22 @@ class InvertedIndexer:
             #If the word isn't in the index, then add a blank row
             self.inverted_index.setdefault(word, []).append(
                 {"document_id": document_id, "tf_score": tf_score, "frequency" : freq})
-            
-            self.links[document_id] = forward_links
+        
+        #Create bigrams
+        bigrams = [f"{words[i]} {words[i + 1]}" for i in range(len(words) - 1)]
+
+        #Get the count and total number of bigrams for calculating tf_score
+        bigram_counts = Counter(bigrams)
+        bigram_total = bigram_counts.total()
+
+        #Calculate and set tf_score
+        for bigram, freq in bigram_counts.items():
+            tf_score = freq / bigram_total
+            self.inverted_index.setdefault(bigram, []).append(
+                {"document_id": document_id, "tf_score": tf_score, "frequency": freq})
+
+        self.links[document_id] = forward_links
+
     def upload_index(self, inverted_index_path,links_path):
         """
         Uploads the current index to the given file path

@@ -80,6 +80,13 @@ def run():
         # Get user query
         query = input("Please enter your query: ")
         tokens = hp.stem(hp.tokenize(query))
+
+        # Generate bigrams
+        bigrams = [f"{tokens[i]} {tokens[i + 1]}" for i in range(len(tokens) - 1)]
+
+        # Combine unigrams and bigrams
+        tokens = tokens + bigrams
+
         if query.strip().lower() == 'exit':
             break
         # Get URLs
