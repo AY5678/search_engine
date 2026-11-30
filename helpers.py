@@ -17,9 +17,9 @@ import tracemalloc
 DOC_ID_FILE = "document_id.json"
 STATS_FILE = "stats.json"
 INVERTED_INDEX_FILE = "inverted_index.jsonl"
-OUTLINKS_FILE='outlinks.jsonl'
-OUTLINKS_MODIFIED_FILE='outlinks_modified.jsonl'
-PAGE_RANKS_FILE= 'page_ranks.txt'
+OUTLINKS_FILE = "outlinks.jsonl"
+OUTLINKS_MODIFIED_FILE = "outlinks_modified.jsonl"
+PAGE_RANKS_FILE = "page_ranks.txt"
 
 
 #Create a stemmer for stemming
@@ -30,6 +30,7 @@ def stem(words):
     Given a list of words, returns the stemmed version of each
     word using the current stemmer
     """
+
     return [stemmer.stem(word) for word in words]
 
 def write_file(data, file_path):
@@ -47,6 +48,7 @@ def load_json(file_path):
         data = json.load(file)
 
         return data
+
 def tokenize(text):
     """
     Given some text, tokenizes it and returns it
@@ -67,13 +69,13 @@ def _read_single_line(file_path):
     with open(file_path, "r", encoding="utf-8") as file:
         for line in file:
             entry = json.loads(line)
+            #It's either one or the other in our json files, so a try statement is used
             try:
                 yield entry["word"], entry["documents"]
             except:
-                yield entry['doc_id'],entry['outlinks']
+                yield entry['doc_id'], entry['outlinks']
 
 def merge_batches(directory_path):
-
     """
     Searches the given directory path to merge all batches matching a specific format
     """
@@ -171,7 +173,10 @@ def memory_decorator(func):
 
 
 def file_json_offset_seek(file_path,offset):
-    """ Reads a .jsonl file and returns a json object"""
+    """
+    Reads a .jsonl file and returns a json object
+    """
+    
     with open(file_path, 'rb') as f:
         pos = f.seek(offset)
         line = f.readline()

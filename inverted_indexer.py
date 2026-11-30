@@ -40,8 +40,10 @@ class InvertedIndexer:
             self.inverted_index.setdefault(word, []).append(
                 {"document_id": document_id, "tf_score": tf_score, "frequency" : freq})
             
+            #Store forward links found in the document to write to file later 
             self.links[document_id] = forward_links
-    def upload_index(self, inverted_index_path,links_path):
+   
+   def upload_index(self, inverted_index_path, links_path):
         """
         Uploads the current index to the given file path
         """
@@ -59,10 +61,14 @@ class InvertedIndexer:
             self.inverted_index = {}
 
         with open(links_path, "w", encoding='utf-8') as file:
+
+            #Create an entry for each document id and outlinks pairing
             for doc_id in sorted(self.links):
 
                 links_info = self.links[doc_id]
-                links_freq = {"doc_id":doc_id, "outlinks":links_info}
+                links_freq = {"doc_id" : doc_id, "outlinks" : links_info}
+
+                #Add the new entry to its corresponding json entry
                 file.write(json.dumps(links_freq) + '\n')
 
             self.links = {}
