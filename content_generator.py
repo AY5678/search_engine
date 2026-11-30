@@ -40,8 +40,10 @@ class ContentGenerator:
         document_id = 0
         #Process each folder in DEV and each file in those folders
         for folder in os.scandir(folder_name):
+
             if folder.is_dir():
                 for file in os.scandir(folder.path):
+                    
                     #Get the raw json
                     raw_json = load_json(file)
 
@@ -76,10 +78,11 @@ class ContentGenerator:
                         yield document_id, content, forward_links
                         document_id += 1
 
-def get_contents(base_url,raw_HTML):
+def get_contents(base_url, raw_HTML):
     """
     Given a raw_HTML, returns the string content, next_links
     """
+
     soup = BeautifulSoup(raw_HTML, "html.parser")
 
     next_links = _get_all_links(base_url,soup)
@@ -94,8 +97,11 @@ def get_contents(base_url,raw_HTML):
     #Return the content in readable format
     return " ".join(content.split()),next_links
 
-def _get_all_links(base_url,soup)->list:
-    ''' Takes in url and soup object, returns all links in page'''
+def _get_all_links(base_url, soup) -> list:
+    """
+    Takes in url and soup object, returns all links in page
+    """
+
     next_links = []
     for anchor in soup.find_all('a', href=True):
         try:

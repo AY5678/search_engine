@@ -48,13 +48,14 @@ def create_index_json():
                 if document_id is None:
                     continue
                 total_no_documents += 1
-                indexer.index(document_id, words,forward_links)
+                indexer.index(document_id, words, forward_links)
 
             #Get a file path to the temporary directory
             inverted_index_path = os.path.join(batches, f"batch{batch_number}_index.jsonl")
             links_path = os.path.join(batches, f"batch{batch_number}_links.jsonl")
+            
             #Save the index
-            indexer.upload_index(inverted_index_path,links_path)
+            indexer.upload_index(inverted_index_path, links_path)
 
             #Optionally print out batch number for testing
             print(f"Finished batch {batch_number}")
