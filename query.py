@@ -3,8 +3,12 @@ import json
 from collections import namedtuple
 import math
 import heapq as hq
-import helpers as hp
+import threading
+import time
 from post_index_creation import create_index_offset
+
+# Guards the shared index file handle (seek + readline) when used from a web server
+_file_lock = threading.Lock()
 
 Posting = namedtuple("Posting", ['document_id','tf_score','frequency'])
 
@@ -19,18 +23,19 @@ def _get_document_frequencies(tokens):
     for tkn in tokens_set:
         if tkn not in word_offset_dict:
             continue
-        inverted_file.seek(word_offset_dict[tkn])
-        line = inverted_file.readline()
+        with _file_lock:
+            inverted_file.seek(word_offset_dict[tkn])
+            line = inverted_file.readline()
         entry = json.loads(line)
         for posting in entry["documents"]:
             tokens_set[entry['word']].append(Posting(posting['document_id'],posting['tf_score'],posting['frequency']))
 
     return tokens_set
 
-def _similar_document_ids(tokens):
+def _similar_document_ids(tokens, k=5):
     """
     From a set of tokens, it calls documents_list to get a list of sets.
-    Returns a list of all document_ids which have all tokens.
+    Returns the top k document_ids by score.
     """
 
     tokens_set = _get_document_frequencies(tokens)
@@ -54,8 +59,6 @@ def _similar_document_ids(tokens):
         page_rank = pageranks.get(DOCUMENT_IDS[doc_id],0)
         page_rank = math.log(1 + page_rank) / math.log(1 + max_page_rank)
         documents_score[doc_id] += page_rank
-    # Number of results we want to show
-    k = 5
     return hq.nlargest(k, documents_score, key=documents_score.get)
 
 @hp.time_decorator
@@ -95,14 +98,34 @@ def run():
 
         print("Thank you!")
 
-if __name__ == '__main__':
+def load_resources():
+    """
+    Loads the index offsets, page ranks, document ids and stats into module globals.
+    Must be called once before querying (the CLI and the web UI both use this).
+    """
+    global word_offset_dict, pageranks, max_page_rank, DOCUMENT_IDS
+    global NUMBER_OF_DOCUMENTS, inverted_file
+
     word_offset_dict = create_index_offset(hp.INVERTED_INDEX_FILE)
     pageranks = hp.load_json(hp.PAGE_RANKS_FILE)
     max_page_rank = max(pageranks.values())
     DOCUMENT_IDS = hp.load_json(hp.DOC_ID_FILE)
-    NUMBER_OF_DOCUMENTS = 0
+
     with open(hp.STATS_FILE, 'r') as f:
         NUMBER_OF_DOCUMENTS = int(f.read().strip().split()[-1])
-    inverted_file = open(hp.INVERTED_INDEX_FILE,'rb') 
+
+    inverted_file = open(hp.INVERTED_INDEX_FILE, 'rb')
+
+def search(query, k=5):
+    """
+    Used by the web UI. Returns (list_of_urls, elapsed_ms).
+    """
+    start = time.perf_counter()
+    tokens = hp.stem(hp.tokenize(query))
+    urls = [DOCUMENT_IDS[doc_id] for doc_id in _similar_document_ids(tokens, k)]
+    return urls, (time.perf_counter() - start) * 1000
+
+if __name__ == '__main__':
+    load_resources()
     run()
     inverted_file.close()

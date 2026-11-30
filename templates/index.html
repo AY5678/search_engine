@@ -1,0 +1,303 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Search</title>
+
+  <style>
+    :root {
+      --bg: #F5F1E8;
+      --fg: #353D32;
+      --muted: #78816F;
+      --line: #DCE4D3;
+      --accent: #687B62;
+      --accent-hover: #53674E;
+      --card: #FFFFFF;
+      --soft: #E8EDDF;
+      --shadow: 0 4px 14px rgba(53, 61, 50, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 14vh 24px 50px;
+      transition: padding 0.25s;
+    }
+
+    main.has-results {
+      padding-top: 45px;
+    }
+
+    h1 {
+      margin: 0 0 28px;
+      font-size: 2.3rem;
+      font-weight: 750;
+      letter-spacing: -0.04em;
+      color: var(--fg);
+    }
+
+    form {
+      display: flex;
+      gap: 10px;
+    }
+
+    input[type="search"] {
+      flex: 1;
+      min-width: 0;
+      padding: 14px 18px;
+      font-size: 1rem;
+      color: var(--fg);
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      outline: none;
+      box-shadow: var(--shadow);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input[type="search"]::placeholder {
+      color: var(--muted);
+    }
+
+    input[type="search"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(104, 123, 98, 0.15);
+    }
+
+    button {
+      padding: 0 24px;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #FFFFFF;
+      background: var(--accent);
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.2s;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    #meta {
+      min-height: 1.5em;
+      margin: 24px 0 12px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    ol {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 0;
+      margin: 0;
+      list-style: none;
+    }
+
+    li {
+      padding: 17px 20px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      transition: transform 0.2s, border-color 0.2s;
+    }
+
+    li:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+    }
+
+    .domain {
+      margin-bottom: 5px;
+      color: var(--muted);
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+
+    a {
+      color: var(--accent);
+      font-size: 0.95rem;
+      font-weight: 600;
+      text-decoration: none;
+      overflow-wrap: anywhere;
+    }
+
+    a:hover {
+      color: var(--accent-hover);
+      text-decoration: underline;
+    }
+
+    .msg {
+      color: var(--muted);
+      text-align: center;
+      padding: 22px;
+    }
+
+    @media (max-width: 480px) {
+      main {
+        padding: 10vh 16px 40px;
+      }
+
+      main.has-results {
+        padding-top: 30px;
+      }
+
+      h1 {
+        font-size: 2rem;
+      }
+
+      form {
+        gap: 8px;
+      }
+
+      button {
+        padding: 0 16px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main id="main">
+    <h1>Search</h1>
+
+    <form id="form">
+      <input
+        id="q"
+        type="search"
+        placeholder="Enter your query..."
+        autocomplete="off"
+        autofocus
+      >
+
+      <button id="go" type="submit">Search</button>
+    </form>
+
+    <div id="meta" aria-live="polite"></div>
+    <ol id="results"></ol>
+  </main>
+
+  <script>
+    const form = document.getElementById('form');
+    const input = document.getElementById('q');
+    const btn = document.getElementById('go');
+    const meta = document.getElementById('meta');
+    const list = document.getElementById('results');
+    const main = document.getElementById('main');
+
+    async function runSearch(q, push = true) {
+      q = q.trim();
+
+      if (!q) return;
+
+      btn.disabled = true;
+      meta.textContent = 'Searching...';
+      list.innerHTML = '';
+      main.classList.add('has-results');
+
+      if (push) {
+        history.pushState(
+          { q },
+          '',
+          '?q=' + encodeURIComponent(q)
+        );
+      }
+
+      try {
+        const res = await fetch(
+          '/api/search?k=10&q=' + encodeURIComponent(q)
+        );
+
+        if (!res.ok) {
+          throw new Error('Server returned ' + res.status);
+        }
+
+        const data = await res.json();
+
+        if (!data.results.length) {
+          meta.textContent = '';
+          list.innerHTML =
+            '<li class="msg">No results found.</li>';
+          return;
+        }
+
+        meta.textContent =
+          `${data.results.length} results in ${data.elapsed_ms} ms`;
+
+        for (const r of data.results) {
+          const li = document.createElement('li');
+
+          const dom = document.createElement('div');
+          dom.className = 'domain';
+          dom.textContent = r.domain;
+
+          const a = document.createElement('a');
+          a.href = r.url;
+          a.textContent = r.url;
+          a.target = '_blank';
+          a.rel = 'noopener';
+
+          li.append(dom, a);
+          list.append(li);
+        }
+
+      } catch (err) {
+        meta.textContent = '';
+        list.innerHTML =
+          '<li class="msg">Something went wrong: ' +
+          err.message + '</li>';
+
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      runSearch(input.value);
+    });
+
+    window.addEventListener('popstate', e => {
+      const q =
+        (e.state && e.state.q) ||
+        new URLSearchParams(location.search).get('q') ||
+        '';
+
+      input.value = q;
+
+      if (q) {
+        runSearch(q, false);
+      }
+    });
+
+    const initial = new URLSearchParams(location.search).get('q');
+
+    if (initial) {
+      input.value = initial;
+      runSearch(initial, false);
+    }
+  </script>
+</body>
+</html>
