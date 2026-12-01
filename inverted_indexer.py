@@ -1,7 +1,6 @@
 #inverted_indexer.py
 
 import json
-from collections import Counter
 
 class InvertedIndexer:
     """
@@ -20,30 +19,32 @@ class InvertedIndexer:
         self.links = {}
 
 
-    def index(self, document_id, words, forward_links):
+    def index(self, document_id, counters, forward_links):
         """
-        Given a document id, the processed words it contains, and all the links it points to
-        it adds it to the inverted index
+        Given a document id, its per-category Counters of stemmed words
+        ("title", "heading", "bold", "normal"), and all the links it points to,
+        adds it to the inverted index
         """
 
-        #Total the count of each word
-        word_counts = Counter(words)
-        n = word_counts.total()
+        title, heading, bold, normal = (counters["title"], counters["heading"],
+                                        counters["bold"], counters["normal"])
 
-        #Process each frequency counted for each word
-        for word, freq in word_counts.items():
-            
-            # calculates tf_score for each document. 
-            tf_score = freq/n
+        for word in title.keys() | heading.keys() | bold.keys() | normal.keys():
 
-            #If the word isn't in the index, then add a blank row
+            #Total occurrences across every category
+            freq = title[word] + heading[word] + bold[word] + normal[word]
+
+            #Extra weight for important text, ratio 6:2:1 (title:heading:bold)
+            important_score = 6 * title[word] + 2 * heading[word] + bold[word]
+
+            #Posting field order: [doc_id, freq, important_score]
             self.inverted_index.setdefault(word, []).append(
-                {"document_id": document_id, "tf_score": tf_score, "frequency" : freq})
-            
-            #Store forward links found in the document to write to file later 
-            self.links[document_id] = forward_links
-   
-   def upload_index(self, inverted_index_path, links_path):
+                [document_id, freq, important_score])
+
+        #Store forward links found in the document to write to file later
+        self.links[document_id] = forward_links
+
+    def upload_index(self, inverted_index_path, links_path):
         """
         Uploads the current index to the given file path
         """
