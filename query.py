@@ -16,7 +16,7 @@ Posting = namedtuple("Posting", ['document_id', 'freq', 'important_score'])
 
 # Weight applied to important_score (6*title + 2*heading + 1*bold) on top of freq.
 # Tune this after the index is built.
-W_IMPORTANT = 1.0
+W_IMPORTANT = 2.0
 
 # gets all similar documents by searching for token and returning all relevant document_ids. 
 def _get_document_frequencies(tokens):
@@ -77,7 +77,6 @@ def _similar_document_ids(tokens, k=5):
     return hq.nlargest(k, documents_score, key=documents_score.get)
 
 @hp.time_decorator
-@hp.memory_decorator
 def get_urls(tokens):
     """
     Gets the relevant document_ids' urls.
@@ -140,8 +139,8 @@ def search(query, k=5):
     """
     start = time.perf_counter()
     tokens = hp.stem(hp.tokenize(query))
-    print(f'tokens are {tokens}')
     urls = [DOCUMENT_IDS[doc_id] for doc_id in _similar_document_ids(tokens, k)]
+    print(urls)
     return urls, (time.perf_counter() - start) * 1000
 
 if __name__ == '__main__':

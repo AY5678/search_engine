@@ -7,3 +7,4 @@ __pycache__/
 *.ipynb
 UCI_InformationRetrieval.pdf
 page_ranks.txt
+*.txt
