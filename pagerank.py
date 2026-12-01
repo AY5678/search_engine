@@ -1,11 +1,9 @@
 import helpers as hp
 import json
 
-links = {} #{link : [outlinks]}
-inverted_links = {} #{"link" : ["list of links that point to it"]}
-page_ranks = {} #{"link" : "pagerank"}
-
-doc_links = hp.load_json(hp.DOC_ID_FILE)
+out_links = {} #{doc_id : number of outlinks}
+inverted_links = {} #{doc_id : [doc_ids that point to it]}
+page_ranks = {} #{doc_id : pagerank}, written to PAGE_RANKS_FILE with doc_ids as string keys
 
 def get_pagerank(page, d=0.85):
     """
@@ -15,7 +13,7 @@ def get_pagerank(page, d=0.85):
     total = 0.0
     #for every link pointing to this page, add its pagerank / its number of outlinks
     for source in inverted_links.get(page, []):
-        total += page_ranks[source] / len(links[source])
+        total += page_ranks[source] / out_links[source]
     return (1 - d) + d * total
 
 def run_pagerank(d=0.85, tolerance=0.001, max_iter=100):
@@ -23,41 +21,33 @@ def run_pagerank(d=0.85, tolerance=0.001, max_iter=100):
     Write page ranks into PAGE_RANKS_FILE
     """
 
-    for page in links:
+    #out_links has every document, including ones nothing links to
+    for page in out_links:
         page_ranks[page] = 1.0
 
     for _ in range(max_iter):
-        new_ranks = {page: get_pagerank(page, d) for page in links}
-        change = sum(abs(new_ranks[p] - page_ranks[p]) for p in links)
+        new_ranks = {page: get_pagerank(page, d) for page in out_links}
+        change = sum(abs(new_ranks[p] - page_ranks[p]) for p in out_links)
         page_ranks.update(new_ranks)          # actually move to the next iteration
-        if change/len(links) < tolerance:
+        if change/len(out_links) < tolerance:
             break
     hp.write_file(json.dumps(page_ranks), hp.PAGE_RANKS_FILE)
 
 def _load_outlinks():
     """
-    Store a dictionary of links and their outlinks into links
+    Store each document's number of outlinks into out_links and
+    the documents pointing to each document into inverted_links
     """
 
     with open(hp.OUTLINKS_MODIFIED_FILE, 'r') as f:
         for line in f:
             entry = json.loads(line)
-            base_link = doc_links[entry['doc_id']]
-            links[base_link] = entry['links']
-
-def _create_inverted_links():
-    """
-    Store a dictionary of links and links pointing to them into inverted_links
-    """
-
-    for base_link, outlinks in links.items():
-        for outlink in outlinks:
-            inverted_links.setdefault(outlink,[])\
-                .append(base_link)
+            out_links[entry['doc_id']] = len(entry['links'])
+            for doc_id in entry['links']:
+                inverted_links.setdefault(doc_id,[]).append(entry['doc_id'])
 
 def run():
     _load_outlinks()
-    _create_inverted_links()
     run_pagerank()
 
 if __name__ == '__main__':

@@ -70,7 +70,8 @@ def _similar_document_ids(tokens, k=5):
 
     #add page rank to each doc's relevancy
     for doc_id, relevance in documents_score.items():
-        page_rank = pageranks.get(DOCUMENT_IDS[doc_id],0)
+        # page_ranks file is keyed by doc_id (JSON turns int keys into strings)
+        page_rank = pageranks.get(str(doc_id), 0)
         page_rank = math.log(1 + page_rank) / math.log(1 + max_page_rank)
         documents_score[doc_id] += page_rank
     return hq.nlargest(k, documents_score, key=documents_score.get)

@@ -7,21 +7,18 @@ import pagerank as pr
 
 def clean_outlinks():
     """
-    Removes any links not in corpus and save it to outlinks file
+    Removes any links not in corpus, converts the rest to doc ids,
+    and saves them to the modified outlinks file
     """
 
-    # needed for pagerank
-    all_relevant_links = set(hp.load_json(hp.DOC_ID_FILE))
-    with open('outlinks.jsonl','r') as f:
-        with open('outlinks_modified.jsonl',"w", encoding="utf-8") as out:
-            tmp_path = out.name 
+    # needed for pagerank: url -> doc_id (list index in DOC_ID_FILE is the doc id)
+    url_to_id = {url: doc_id for doc_id, url in enumerate(hp.load_json(hp.DOC_ID_FILE))}
+    with open(hp.OUTLINKS_FILE, 'r', encoding="utf-8") as f:
+        with open(hp.OUTLINKS_MODIFIED_FILE, "w", encoding="utf-8") as out:
             for line in f:
                 entry = json.loads(line)
-                new_links = []
-                for link in entry['links']:
-                    if link in all_relevant_links:
-                        new_links.append(link)
-                out.write(json.dumps({'doc_id':entry['doc_id'],'links':new_links}) + '\n')
+                new_links = [url_to_id[link] for link in entry['links'] if link in url_to_id]
+                out.write(json.dumps({'doc_id': entry['doc_id'], 'links': new_links}) + '\n')
 
 @hp.memory_decorator
 def create_index_offset(file_path):
@@ -35,7 +32,7 @@ def create_index_offset(file_path):
     with open(file_path,'rb') as file:
         for line in file:
             entry = json.loads(line)
-            key = entry[next(iter(entry))]
+            key = entry["word"]
             offset_dict[key] = offset
             offset += len(line)
             
