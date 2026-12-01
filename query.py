@@ -10,7 +10,13 @@ from post_index_creation import create_index_offset
 # Guards the shared index file handle (seek + readline) when used from a web server
 _file_lock = threading.Lock()
 
-Posting = namedtuple("Posting", ['document_id','tf_score','frequency'])
+# Postings are stored as [doc_id, freq, important_score]
+# Only there for reference
+Posting = namedtuple("Posting", ['document_id', 'freq', 'important_score'])
+
+# Weight applied to important_score (6*title + 2*heading + 1*bold) on top of freq.
+# Tune this after the index is built.
+W_IMPORTANT = 1.0
 
 # gets all similar documents by searching for token and returning all relevant document_ids. 
 def _get_document_frequencies(tokens):
@@ -29,7 +35,7 @@ def _get_document_frequencies(tokens):
         entry = json.loads(line)
 
         for posting in entry["documents"]:
-            tokens_set[entry['word']].append(Posting(posting['document_id'],posting['tf_score'],posting['frequency']))
+            tokens_set[entry['word']].append(posting)
 
     return tokens_set
 
@@ -53,11 +59,13 @@ def _similar_document_ids(tokens, k=5):
             idf = 0
 
         for posting in documents:
-            tf_score = posting.frequency if posting.frequency > 0 else 0
-            document_id = posting.document_id
+            effective_tf = posting[1] + W_IMPORTANT * posting[2]
+            if effective_tf <= 0:
+                continue
+            document_id = posting[0]
             if document_id not in documents_score:
-                documents_score[document_id] = 0 
-            weight = ((1 + math.log(tf_score)) * idf)
+                documents_score[document_id] = 0
+            weight = ((1 + math.log(effective_tf)) * idf)
             documents_score[document_id] += weight
 
     #add page rank to each doc's relevancy
