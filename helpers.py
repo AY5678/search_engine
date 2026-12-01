@@ -34,9 +34,11 @@ def stem(words):
     return [stemmer.stem(word) for word in words]
 
 def write_file(data, file_path):
-    """ Writes data to file_path """
+    """
+    Writes data to file_path
+    """
     
-    with open(file_path,encoding = "utf-8", mode='w') as file:
+    with open(file_path,encoding = "utf-8", mode="w") as file:
         file.write(data)
 
 def load_json(file_path):
@@ -73,7 +75,7 @@ def _read_single_line(file_path):
             try:
                 yield entry["word"], entry["documents"]
             except:
-                yield entry['doc_id'], entry['outlinks']
+                yield entry["doc_id"], entry["outlinks"]
 
 def merge_batches(directory_path):
     """
@@ -177,7 +179,7 @@ def file_json_offset_seek(file_path,offset):
     Reads a .jsonl file and returns a json object
     """
     
-    with open(file_path, 'rb') as f:
+    with open(file_path, "rb") as f:
         pos = f.seek(offset)
         line = f.readline()
         data = json.loads(line)

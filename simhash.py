@@ -3,13 +3,13 @@ from collections import Counter
 
 NUM_HASH_BITS = 64             # hashes for simhash are 64 bits
 def get_simhash(words):   
-    '''
+    """
     Get the simhash of the page.
 
     Collect words and hash them into 64bits. Sum each hash with weights
     to determine what the most common bit at a position was and have
     it accordingly in the simhash
-    '''
+    """
     
     frequencies = Counter(words)
 
@@ -29,12 +29,13 @@ def get_simhash(words):
 
 
 def is_simhash_match(page_hash,page_hashes):
-    '''
+    """
     Returns true if the given hashes are similar to other page's hashes.
 
     Checks if ((# common bits) / (# total bits)) >= threshold
     Threshold for similarity is 62 bits in common, or roughly 97% similarity.
-    '''
+    """
+    
     THRESHOLD_BITS = 62
     for other_hash_line in page_hashes:
         # Counting 0 bits from XOR = counting # bits in common

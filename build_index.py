@@ -31,6 +31,7 @@ def create_index_json():
     #Count the current batch number
     batch_number = 1
     total_no_documents = 0
+    
     #Use a temporary directory for storing the batch indices
     with tempfile.TemporaryDirectory() as batches:
 

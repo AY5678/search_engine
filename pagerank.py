@@ -29,8 +29,9 @@ def run_pagerank(d=0.85, tolerance=0.001, max_iter=100):
         new_ranks = {page: get_pagerank(page, d) for page in out_links}
         change = sum(abs(new_ranks[p] - page_ranks[p]) for p in out_links)
         page_ranks.update(new_ranks)          # actually move to the next iteration
-        if change/len(out_links) < tolerance:
+        if change / len(out_links) < tolerance:
             break
+    
     hp.write_file(json.dumps(page_ranks), hp.PAGE_RANKS_FILE)
 
 def _load_outlinks():
@@ -39,17 +40,17 @@ def _load_outlinks():
     the documents pointing to each document into inverted_links
     """
 
-    with open(hp.OUTLINKS_MODIFIED_FILE, 'r') as f:
+    with open(hp.OUTLINKS_MODIFIED_FILE, "r") as f:
         for line in f:
             entry = json.loads(line)
-            out_links[entry['doc_id']] = len(entry['links'])
-            for doc_id in entry['links']:
-                inverted_links.setdefault(doc_id,[]).append(entry['doc_id'])
+            out_links[entry["doc_id"]] = len(entry["links"])
+            for doc_id in entry["links"]:
+                inverted_links.setdefault(doc_id,[]).append(entry["doc_id"])
 
 def run():
     _load_outlinks()
     run_pagerank()
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     run()
     
