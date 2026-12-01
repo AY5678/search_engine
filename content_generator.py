@@ -2,7 +2,8 @@
 
 import os
 from helpers import load_json, tokenize, write_file,stem
-from bs4 import BeautifulSoup
+from collections import Counter
+from bs4 import BeautifulSoup, NavigableString
 import simhash as sh
 from urllib.parse import urlparse, urljoin, urldefrag
 
@@ -54,10 +55,8 @@ class ContentGenerator:
                     base_url = raw_json["url"]
                     base_url = urldefrag(base_url.strip())[0]
                               
-                    #Get the tokenized and stemmed content
-
-                    content,forward_links = get_contents(base_url,raw_HTML)
-                    content = tokenize(content)
+                    #Get the per-category stemmed counters and the raw token list
+                    counters, content, forward_links = get_contents(base_url, raw_HTML)
 
                     # near-word similarity.
                     is_duplicate = False
@@ -68,34 +67,70 @@ class ContentGenerator:
                         is_duplicate =True
                     self.page_hashes.append(page_hash)
 
-
-                    content = stem(content)
-                    #Return both the document id and text content
+                    #Return the document id, category counters, and outlinks
                     if is_duplicate:
-                        yield None, None,None
+                        yield None, None, None
                     else:
-                        self.document_list.append(base_url)         
-                        yield document_id, content, forward_links
+                        self.document_list.append(base_url)
+                        yield document_id, counters, forward_links
                         document_id += 1
+
+#Tags whose text is ignored entirely
+SKIP_TAGS = {"script", "style"}
+
+#Importance categories, checked from highest to lowest priority
+CATEGORY_TAGS = (
+    ("title", {"title"}),
+    ("heading", {"h1", "h2", "h3"}),
+    ("bold", {"b", "strong"}),
+)
+
+def _categorize(piece):
+    """
+    Returns the highest importance category of a text piece based on its ancestor tags,
+    or None if the piece sits inside a tag that should be skipped
+    """
+
+    ancestors = {parent.name for parent in piece.parents}
+    if ancestors & SKIP_TAGS:
+        return None
+    for category, tags in CATEGORY_TAGS:
+        if ancestors & tags:
+            return category
+    return "normal"
 
 def get_contents(base_url, raw_HTML):
     """
-    Given a raw_HTML, returns the string content, next_links
+    Given a raw_HTML, returns (counters, tokens, next_links) where
+    counters maps each category ("title", "heading", "bold", "normal") to a
+    Counter of stemmed tokens, and tokens is the unstemmed token list (for simhash).
+    Each text piece is counted only in its highest category.
     """
 
     soup = BeautifulSoup(raw_HTML, "html.parser")
 
     next_links = _get_all_links(base_url,soup)
-   
-    #Remove the script and style elements
-    for element in soup(["script", "style"]):
-        element.decompose()
 
-    #Get the text separated by words
-    content = soup.get_text(separator = " ")
+    counters = {"title": Counter(), "heading": Counter(), "bold": Counter(), "normal": Counter()}
+    tokens = []
 
-    #Return the content in readable format
-    return " ".join(content.split()),next_links
+    for piece in soup.find_all(string=True):
+        #Only plain text (skips comments, doctypes, CDATA, etc.)
+        if type(piece) is not NavigableString:
+            continue
+
+        category = _categorize(piece)
+        if category is None:
+            continue
+
+        piece_tokens = tokenize(piece)
+        if not piece_tokens:
+            continue
+
+        tokens.extend(piece_tokens)
+        counters[category].update(stem(piece_tokens))
+
+    return counters, tokens, next_links
 
 def _get_all_links(base_url, soup) -> list:
     """
